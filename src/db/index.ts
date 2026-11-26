@@ -40,7 +40,9 @@ if (DATABASE_URL) {
     }
   }
 
-  pgliteInstance = new PGlite(DB_PATH);
+  pgliteInstance = new PGlite(DB_PATH, {
+    relaxedDurability: true
+  });
 }
 
 // Interfaz unificada de Base de Datos

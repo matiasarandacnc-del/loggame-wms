@@ -7,7 +7,7 @@
     "dev": "tsx src/server.ts",
     "build:local": "tsc && node -e \"const fs = require('fs'); fs.cpSync('src/public', 'dist/public', {recursive: true}); if (fs.existsSync('src/db/schema.sql')) { fs.mkdirSync('dist/db', {recursive: true}); fs.copyFileSync('src/db/schema.sql', 'dist/db/schema.sql'); } console.log('✅ Archivos public y schema.sql copiados a dist');\"",
     "build": "node -e \"console.log('✅ Build precompilado listo para iniciar');\"",
-    "start": "node dist/server.js",
+    "start": "node --max-old-space-size=256 dist/server.js",
     "generate-excel": "tsx src/scripts/create_sample_excel.ts"
   },
   "keywords": [],

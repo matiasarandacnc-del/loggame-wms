@@ -39,7 +39,9 @@ else {
             console.warn('Advertencia al remover postmaster.pid:', e);
         }
     }
-    pgliteInstance = new pglite_1.PGlite(DB_PATH);
+    pgliteInstance = new pglite_1.PGlite(DB_PATH, {
+        relaxedDurability: true
+    });
 }
 // Interfaz unificada de Base de Datos
 exports.db = {
