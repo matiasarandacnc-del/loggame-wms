@@ -1,0 +1,24 @@
+# Dependencias
+node_modules/
+
+# Archivos de build (Render los compila automáticamente)
+dist/
+
+# Base de datos local PGlite y backups
+data/
+*.pid
+
+# Herramientas y temporales
+cloudflared.exe
+mingit/
+.chrome_test_profile/
+*.zip
+*.log
+.env
+.env.local
+
+# Android / Mobile artifacts
+android/app/build/
+android/.gradle/
+android/build/
+LogGame_WMS.apk

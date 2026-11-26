@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Portal de Proveedores & Turnos de Entrega | LogGame</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col">
+
+  <!-- NAVBAR SUPERIOR -->
+  <header class="bg-purple-950 text-white shadow-md border-b border-purple-900 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-gradient-to-tr from-purple-600 to-indigo-600 rounded-xl shadow-xs">
+          <i data-lucide="factory" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-black tracking-tight leading-tight flex items-center gap-2">
+            <span>LogGame</span>
+            <span class="text-[10px] bg-purple-800 text-purple-200 px-2 py-0.5 rounded-full uppercase font-mono font-bold tracking-wider">Portal B2B</span>
+          </h1>
+          <p class="text-[11px] text-purple-300">Autogestión de Proveedores & Programación de Citas en Dársena</p>
+        </div>
+      </div>
+
+      <div id="supplierHeaderUserBox" class="hidden flex items-center space-x-3 text-xs">
+        <div class="text-right">
+          <div id="supplierNavName" class="font-bold text-white leading-tight">-</div>
+          <div id="supplierNavCuit" class="text-[10px] text-purple-300 font-mono">-</div>
+        </div>
+        <button onclick="logoutSupplierPortal()" class="px-3 py-1.5 bg-purple-900 hover:bg-purple-800 text-purple-200 hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 border border-purple-800">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Salir</span>
+        </button>
+      </div>
+
+      <div id="supplierHeaderPublicLink" class="text-xs">
+        <a href="/" class="text-purple-300 hover:text-white font-bold flex items-center gap-1 transition">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Volver a WMS Almacén
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+    <!-- 1. VISTA DE LOGIN DEL PROVEEDOR -->
+    <div id="viewSupplierLogin" class="max-w-md mx-auto pt-4 sm:pt-10">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-200/90 space-y-6">
+        <div class="text-center space-y-1">
+          <div class="inline-flex p-3 bg-purple-100 text-purple-700 rounded-2xl mb-2">
+            <i data-lucide="truck" class="w-8 h-8"></i>
+          </div>
+          <h2 class="text-xl font-black text-slate-900">Acceso para Proveedores</h2>
+          <p class="text-xs text-slate-500">Ingresa con el CUIT o usuario asignado para gestionar turnos de entrega.</p>
+        </div>
+
+        <form id="formSupplierLogin" onsubmit="handleSupplierLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">CUIT o Usuario de Proveedor</label>
+            <div class="relative">
+              <i data-lucide="building-2" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="supLogUsername" required class="w-full pl-9 pr-3 py-2 border rounded-xl text-sm font-bold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Ej: 30-71234567-8 o cafesdelsur">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Contraseña</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="password" id="supLogPassword" required class="w-full pl-9 pr-3 py-2 border rounded-xl text-sm font-mono text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="••••••••">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Ingresar al Portal de Turnos</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 2. VISTA PRINCIPAL DEL PORTAL (POST-LOGIN) -->
+    <div id="viewSupplierPortal" class="hidden space-y-6">
+
+      <!-- Tarjeta de Bienvenida y Empresa -->
+      <div class="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white p-5 sm:p-6 rounded-3xl shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 border border-purple-800/60">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30 uppercase">Portal Conectado</span>
+            <span id="supHeaderWarehouse" class="text-xs text-purple-200 font-semibold">• Destino: Almacén Central</span>
+          </div>
+          <h2 id="supHeaderName" class="text-2xl font-black tracking-tight">-</h2>
+          <p id="supHeaderDetails" class="text-xs text-purple-200 font-mono">CUIT: -</p>
+        </div>
+
+        <button type="button" onclick="openRequestTurnModal()" class="px-5 py-3 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-black rounded-2xl text-xs uppercase tracking-wider shadow-lg flex items-center justify-center gap-2 transition flex-shrink-0">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          <span>Solicitar Nuevo Turno de Entrega</span>
+        </button>
+      </div>
+
+      <!-- Resumen Estadístico de Citas -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+          <span class="text-[10px] font-bold text-slate-400 uppercase">Turnos Solicitados</span>
+          <div id="statTotal" class="text-2xl font-black text-slate-900 mt-0.5">0</div>
+          <span class="text-[10px] text-slate-500">historial completo</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200 shadow-2xs">
+          <span class="text-[10px] font-bold text-amber-700 uppercase">Pendientes Validación</span>
+          <div id="statPending" class="text-2xl font-black text-amber-600 mt-0.5">0</div>
+          <span class="text-[10px] text-amber-800">en revisión por el depósito</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-2xs">
+          <span class="text-[10px] font-bold text-emerald-700 uppercase">Turnos Aprobados</span>
+          <div id="statApproved" class="text-2xl font-black text-emerald-600 mt-0.5">0</div>
+          <span class="text-[10px] text-emerald-800">con muelle y horario confirmado</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-purple-200 shadow-2xs">
+          <span class="text-[10px] font-bold text-purple-700 uppercase">Part Numbers Registrados</span>
+          <div id="statParts" class="text-2xl font-black text-purple-700 mt-0.5">0</div>
+          <span class="text-[10px] text-purple-800">catálogo de piezas activas</span>
+        </div>
+      </div>
+
+      <!-- Tabla / Tarjetas de Turnos Solicitados -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden space-y-4 p-5">
+        <div class="flex items-center justify-between border-b pb-3">
+          <div>
+            <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+              <i data-lucide="calendar" class="w-5 h-5 text-purple-700"></i>
+              <span>Mis Turnos y Citas de Entrega Programadas</span>
+            </h3>
+            <p class="text-xs text-slate-500">Consulta el estado de aprobación y los muelles asignados por el almacén en tiempo real.</p>
+          </div>
+          <button onclick="loadSupplierAppointments()" class="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-slate-800 transition" title="Refrescar listado">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="supplierAppointmentsContainer" class="space-y-3">
+          <!-- Renderizado dinámico de citas del proveedor -->
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: SOLICITAR TURNO & PRE-CARGA DE OC (AVISO DE EXPEDICIÓN ASN) -->
+  <!-- ========================================================================= -->
+  <div id="modalRequestAppointment" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 max-h-[92vh] flex flex-col border border-slate-200">
+      <div class="flex items-center justify-between border-b pb-3 flex-shrink-0">
+        <div class="flex items-center space-x-2.5">
+          <div class="p-2.5 bg-emerald-500 text-slate-950 rounded-2xl shadow-xs">
+            <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-black text-slate-900">Solicitud de Turno de Descarga</h3>
+            <p class="text-xs text-slate-500">Programa la fecha, horario y precarga la mercadería para agilizar el ingreso.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modalRequestAppointment')" type="button" class="p-1.5 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 overflow-y-auto flex-1 pr-1 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Fecha de Entrega *</label>
+            <input type="date" id="reqDate" required class="w-full border rounded-xl px-3 py-2 font-bold text-slate-900">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Franja Horaria Deseada *</label>
+            <select id="reqTimeSlot" class="w-full border rounded-xl px-2.5 py-2 font-bold text-slate-900 bg-white">
+              <option value="06:00 - 08:00">06:00 - 08:00 (Madrugada)</option>
+              <option value="08:00 - 10:00" selected>08:00 - 10:00 (Mañana)</option>
+              <option value="10:00 - 12:00">10:00 - 12:00 (Media Mañana)</option>
+              <option value="12:00 - 14:00">12:00 - 14:00 (Mediodía)</option>
+              <option value="14:00 - 16:00">14:00 - 16:00 (Tarde)</option>
+              <option value="16:00 - 18:00">16:00 - 18:00 (Cierre)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">N° de Orden de Compra (OC)</label>
+            <input type="text" id="reqPoNumber" class="w-full border rounded-xl px-3 py-2 font-mono font-bold uppercase" placeholder="OC-99410">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Empresa de Transporte / Expreso</label>
+            <input type="text" id="reqCarrier" class="w-full border rounded-xl px-3 py-2" placeholder="Expreso Ruta Sur">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Nombre del Chofer</label>
+            <input type="text" id="reqDriver" class="w-full border rounded-xl px-3 py-2" placeholder="Hugo Benítez">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase mb-1">Patente / Dominio del Camión</label>
+            <input type="text" id="reqPlate" class="w-full border rounded-xl px-3 py-2 font-mono uppercase font-bold" placeholder="AF 892 ZZ">
+          </div>
+        </div>
+
+        <!-- SECCIÓN DE PRE-CARGA DE MERCADERÍA (ASN) -->
+        <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="boxes" class="w-4 h-4 text-emerald-700"></i>
+              Pre-carga de Productos / Bultos a Entregar (Aviso de Expedición)
+            </span>
+            <button type="button" onclick="addSupplierReqLineRow()" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold shadow-2xs flex items-center gap-1 transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> + Agregar Producto
+            </button>
+          </div>
+          <p class="text-[11px] text-emerald-800">
+            Declara los productos y unidades que descargarás. Puedes seleccionar tus códigos de pieza habituales:
+          </p>
+
+          <div class="border border-emerald-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto bg-white">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-emerald-100/60 text-[10px] font-black uppercase text-emerald-950 border-b border-emerald-200">
+                <tr>
+                  <th class="p-2 w-36">Tu Part Number</th>
+                  <th class="p-2">Descripción del Producto</th>
+                  <th class="p-2 w-24 text-center">Cantidad *</th>
+                  <th class="p-2 w-8 text-center"></th>
+                </tr>
+              </thead>
+              <tbody id="supReqLinesTableBody" class="divide-y divide-slate-100">
+                <!-- Líneas dinámicas -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 uppercase mb-1">Observaciones / Requisitos de Descarga</label>
+          <input type="text" id="reqNotes" class="w-full border rounded-xl px-3 py-2" placeholder="Ej: Carga paletizada en semi-remolque, requiere autoelevador para descarga lateral.">
+        </div>
+      </div>
+
+      <div class="pt-3 border-t flex items-center justify-between gap-3 flex-shrink-0">
+        <button onclick="closeModal('modalRequestAppointment')" type="button" class="px-4 py-2 text-slate-600 hover:text-slate-800 font-bold text-xs">Cancelar</button>
+        <button onclick="submitSupplierAppointmentRequest()" type="button" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs shadow flex items-center gap-1.5 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Enviar Solicitud al Depósito</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+    LogGame Logistics Platform • Portal de Citas y Recepción de Mercadería
+  </footer>
+
+  <!-- SCRIPT DE LÓGICA DEL PORTAL -->
+  <script>
+    let currentSupplier = null;
+    let supplierCatalog = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+      checkSupplierSession();
+    });
+
+    function getSupToken() {
+      return localStorage.getItem('smartwms_supplier_token');
+    }
+
+    function setSupToken(token) {
+      localStorage.setItem('smartwms_supplier_token', token);
+    }
+
+    async function checkSupplierSession() {
+      const token = getSupToken();
+      if (!token) {
+        showLoginView();
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/suppliers/portal/me', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          currentSupplier = data.supplier;
+          showPortalView(data);
+        } else {
+          showLoginView();
+        }
+      } catch (e) {
+        showLoginView();
+      }
+    }
+
+    function showLoginView() {
+      document.getElementById('viewSupplierLogin').classList.remove('hidden');
+      document.getElementById('viewSupplierPortal').classList.add('hidden');
+      document.getElementById('supplierHeaderUserBox').classList.add('hidden');
+      document.getElementById('supplierHeaderPublicLink').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    async function showPortalView(data) {
+      document.getElementById('viewSupplierLogin').classList.add('hidden');
+      document.getElementById('viewSupplierPortal').classList.remove('hidden');
+      document.getElementById('supplierHeaderUserBox').classList.remove('hidden');
+      document.getElementById('supplierHeaderPublicLink').classList.add('hidden');
+
+      const s = data.supplier;
+      document.getElementById('supplierNavName').innerText = s.name;
+      document.getElementById('supplierNavCuit').innerText = `CUIT: ${s.taxId}`;
+
+      document.getElementById('supHeaderName').innerText = s.name;
+      document.getElementById('supHeaderDetails').innerText = `CUIT: ${s.taxId} • Tipo de Remito: ${s.remitoType || 'STANDARD'}`;
+      document.getElementById('supHeaderWarehouse').innerText = `• Destino: ${s.warehouseName || 'Almacén Central'}`;
+
+      if (data.stats) {
+        document.getElementById('statTotal').innerText = data.stats.total_appointments || 0;
+        document.getElementById('statPending').innerText = data.stats.pending_count || 0;
+        document.getElementById('statApproved').innerText = data.stats.approved_count || 0;
+        document.getElementById('statParts').innerText = data.stats.parts_count || 0;
+      }
+
+      await loadSupplierCatalog();
+      loadSupplierAppointments();
+      refreshIcons();
+    }
+
+    async function handleSupplierLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('supLogUsername').value.trim();
+      const password = document.getElementById('supLogPassword').value;
+
+      try {
+        const res = await fetch('/api/suppliers/portal/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          setSupToken(data.token);
+          checkSupplierSession();
+        } else {
+          alert(data.error || 'Credenciales incorrectas');
+        }
+      } catch (err) {
+        alert('Error al conectar con el servidor.');
+      }
+    }
+
+    function quickSupplierLogin(cuit, pass) {
+      document.getElementById('supLogUsername').value = cuit;
+      document.getElementById('supLogPassword').value = pass;
+      document.getElementById('formSupplierLogin').dispatchEvent(new Event('submit'));
+    }
+
+    function logoutSupplierPortal() {
+      localStorage.removeItem('smartwms_supplier_token');
+      showLoginView();
+    }
+
+    async function loadSupplierCatalog() {
+      const token = getSupToken();
+      try {
+        const res = await fetch('/api/suppliers/portal/parts', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          supplierCatalog = await res.json();
+        }
+      } catch (e) {
+        console.error('Error cargando catálogo:', e);
+      }
+    }
+
+    async function loadSupplierAppointments() {
+      const token = getSupToken();
+      const container = document.getElementById('supplierAppointmentsContainer');
+      if (!container) return;
+      container.innerHTML = '<div class="text-center py-6 text-slate-400">Cargando turnos...</div>';
+
+      try {
+        const res = await fetch('/api/suppliers/portal/appointments', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+
+        const appointments = await res.json();
+        container.innerHTML = '';
+
+        if (appointments.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-8 text-slate-400 space-y-2 border-2 border-dashed border-slate-200 rounded-2xl">
+              <i data-lucide="calendar-x" class="w-8 h-8 text-slate-300 mx-auto"></i>
+              <div class="font-bold text-slate-700">No tienes turnos solicitados todavía.</div>
+              <p class="text-xs">Haz clic en "Solicitar Nuevo Turno de Entrega" para programar tu primera entrega.</p>
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        appointments.forEach(a => {
+          let badge = '';
+          if (a.status === 'PENDING') {
+            badge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">⏳ PENDIENTE DE REVISIÓN</span>';
+          } else if (a.status === 'APPROVED') {
+            badge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-300">✅ TURNO APROBADO</span>';
+          } else if (a.status === 'ARRIVED') {
+            badge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300">📦 EN MUELLE / DESCARGANDO</span>';
+          } else if (a.status === 'REJECTED') {
+            badge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-red-100 text-red-900 border border-red-300">❌ RECHAZADO</span>';
+          }
+
+          const lines = a.lines || [];
+          const totalQty = lines.reduce((acc, l) => acc + Number(l.expected_qty || 0), 0);
+
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-2xl border-2 border-slate-200 hover:border-purple-300 transition bg-slate-50 space-y-2.5';
+          card.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-black bg-purple-900 text-white">${a.appointment_number}</span>
+                ${badge}
+                <span class="text-xs font-bold text-slate-600">OC: <strong class="text-slate-900 font-mono">${a.purchase_order_number || 'S/N'}</strong></span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                <span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-600"></i> ${String(a.scheduled_date).split('T')[0]}</span>
+                <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i> ${a.scheduled_time_slot}</span>
+                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900 font-mono font-bold">${a.dock_number || 'POR ASIGNAR'}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400">Transporte Informado</span>
+                <div class="font-bold text-slate-800">${a.carrier_name || 'Transporte Propio'} • Chofer: ${a.driver_name || 'N/A'} • Patente: <strong class="font-mono">${a.vehicle_plate || 'N/A'}</strong></div>
+              </div>
+              <div>
+                <span class="text-[10px] uppercase font-bold text-slate-400">Mercadería Declarada (ASN)</span>
+                <div class="font-bold text-slate-800">${lines.length} producto(s) • <span class="text-emerald-700">${totalQty} unidades</span></div>
+              </div>
+            </div>
+
+            ${a.rejection_reason ? `<div class="p-2 bg-red-50 border border-red-200 rounded-lg text-[11px] text-red-800 font-bold">⚠️ Motivo de Rechazo: ${a.rejection_reason}</div>` : ''}
+          `;
+          container.appendChild(card);
+        });
+
+        refreshIcons();
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-6 text-red-500">Error al consultar turnos.</div>';
+      }
+    }
+
+    function openRequestTurnModal() {
+      document.getElementById('reqDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('reqPoNumber').value = '';
+      document.getElementById('reqCarrier').value = '';
+      document.getElementById('reqDriver').value = '';
+      document.getElementById('reqPlate').value = '';
+      document.getElementById('reqNotes').value = '';
+
+      const tbody = document.getElementById('supReqLinesTableBody');
+      tbody.innerHTML = '';
+
+      // Si tiene catálogo, pre-cargar con primera pieza
+      if (supplierCatalog.length > 0) {
+        addSupplierReqLineRow(supplierCatalog[0]);
+      } else {
+        addSupplierReqLineRow();
+      }
+
+      openModal('modalRequestAppointment');
+      refreshIcons();
+    }
+
+    function addSupplierReqLineRow(preset = {}) {
+      const tbody = document.getElementById('supReqLinesTableBody');
+      if (!tbody) return;
+
+      const idx = tbody.children.length;
+      const tr = document.createElement('tr');
+      tr.className = 'hover:bg-slate-50 transition';
+
+      // Dropdown de Part Numbers si tiene catálogo
+      let partInputHtml = '';
+      if (supplierCatalog.length > 0) {
+        const options = supplierCatalog.map(p => 
+          `<option value="${p.part_number}" data-sku="${p.internal_sku}" data-desc="${p.description}" ${preset.part_number === p.part_number ? 'selected' : ''}>${p.part_number} (${p.description})</option>`
+        ).join('');
+        partInputHtml = `
+          <select onchange="onCatalogSelectChange(this, ${idx})" class="w-full border rounded-lg px-2 py-1 font-mono font-bold uppercase text-xs bg-white">
+            <option value="">-- Seleccionar o escribir libre --</option>
+            ${options}
+          </select>
+        `;
+      } else {
+        partInputHtml = `
+          <input type="text" value="${preset.part_number || ''}" class="w-full border rounded-lg px-2 py-1 font-mono font-bold uppercase text-xs" placeholder="Ej: CDS-1001">
+        `;
+      }
+
+      tr.innerHTML = `
+        <td class="p-1.5">
+          ${partInputHtml}
+        </td>
+        <td class="p-1.5">
+          <input type="text" id="supLineDesc_${idx}" value="${preset.description || ''}" class="w-full border rounded-lg px-2 py-1 text-xs" placeholder="Detalle / Producto">
+          <input type="hidden" id="supLineSku_${idx}" value="${preset.internal_sku || ''}">
+        </td>
+        <td class="p-1.5 text-center">
+          <input type="number" value="${preset.qty || 50}" min="1" class="w-16 border rounded-lg px-1.5 py-1 text-xs text-center font-bold">
+        </td>
+        <td class="p-1.5 text-center">
+          <button type="button" onclick="this.closest('tr').remove()" class="text-slate-400 hover:text-red-600 p-1 rounded" title="Quitar renglón">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+      refreshIcons();
+    }
+
+    function onCatalogSelectChange(selectEl, idx) {
+      const selected = selectEl.options[selectEl.selectedIndex];
+      const desc = selected.getAttribute('data-desc') || '';
+      const sku = selected.getAttribute('data-sku') || '';
+      const descEl = document.getElementById(`supLineDesc_${idx}`);
+      const skuEl = document.getElementById(`supLineSku_${idx}`);
+      if (descEl) descEl.value = desc;
+      if (skuEl) skuEl.value = sku;
+    }
+
+    async function submitSupplierAppointmentRequest() {
+      const token = getSupToken();
+      const scheduled_date = document.getElementById('reqDate').value;
+      const scheduled_time_slot = document.getElementById('reqTimeSlot').value;
+      const purchase_order_number = document.getElementById('reqPoNumber').value.trim();
+      const carrier_name = document.getElementById('reqCarrier').value.trim();
+      const driver_name = document.getElementById('reqDriver').value.trim();
+      const vehicle_plate = document.getElementById('reqPlate').value.trim();
+      const notes = document.getElementById('reqNotes').value.trim();
+
+      if (!scheduled_date || !scheduled_time_slot) {
+        alert('Por favor selecciona la fecha de entrega y franja horaria.');
+        return;
+      }
+
+      const tbody = document.getElementById('supReqLinesTableBody');
+      const rows = tbody ? Array.from(tbody.children) : [];
+      const lines = [];
+
+      rows.forEach((r, i) => {
+        const selectPart = r.querySelector('select');
+        const inputPart = r.querySelector('input[placeholder="Ej: CDS-1001"]');
+        const part = (selectPart ? selectPart.value : (inputPart ? inputPart.value : '')).trim().toUpperCase();
+        const desc = r.querySelector('input[placeholder="Detalle / Producto"]')?.value.trim();
+        const skuHidden = r.querySelector('input[type="hidden"]')?.value.trim();
+        const qty = Number(r.querySelector('input[type="number"]')?.value || 1);
+
+        if (qty > 0) {
+          lines.push({
+            supplier_part_number: part || null,
+            internal_sku: skuHidden || part || 'PROD-GEN',
+            description: desc || 'Mercadería informada por proveedor',
+            expected_qty: qty
+          });
+        }
+      });
+
+      const payload = {
+        scheduled_date,
+        scheduled_time_slot,
+        purchase_order_number,
+        carrier_name,
+        driver_name,
+        vehicle_plate,
+        notes,
+        lines
+      };
+
+      try {
+        const res = await fetch('/api/suppliers/portal/appointments', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          alert('🎉 ¡Solicitud enviada con éxito!\n\nEl almacén evaluará el turno y te asignará el muelle de descarga.');
+          closeModal('modalRequestAppointment');
+          checkSupplierSession();
+        } else {
+          alert(data.error || 'Error al solicitar turno.');
+        }
+      } catch (e) {
+        alert('Error al conectar con el servidor.');
+      }
+    }
+
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    function refreshIcons() {
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    }
+  </script>
+</body>
+</html>
