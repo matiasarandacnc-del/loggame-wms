@@ -5289,7 +5289,7 @@ function prevTrainingStep() {
 }
 
 function nextTrainingStep() {
-  if (currentTrainingStep < 5) {
+  if (currentTrainingStep < 4) {
     currentTrainingStep++;
     renderTrainingStep(currentTrainingStep);
   } else {
@@ -5303,7 +5303,7 @@ function renderTrainingStep(stepNum) {
   if (!container) return;
 
   // Actualizar tabs visuales
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 4; i++) {
     const tab = document.getElementById(`trainTab${i}`);
     if (tab) {
       if (i === stepNum) {
@@ -5333,7 +5333,7 @@ function renderTrainingStep(stepNum) {
   // Botón Siguiente / Finalizar
   const btnNext = document.getElementById('btnNextTrainingStep');
   if (btnNext) {
-    if (stepNum === 5) {
+    if (stepNum === 4) {
       btnNext.innerHTML = '<span>Finalizar Capacitación ✓</span>';
       btnNext.className = 'px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shadow flex items-center gap-1.5 transition';
     } else {
@@ -5528,75 +5528,6 @@ function renderTrainingStep(stepNum) {
               </p>
             </div>
           </div>
-        </div>
-      </div>
-    `;
-  } else if (stepNum === 5) {
-    html = `
-      <div class="space-y-3.5">
-        <div class="p-4 bg-gradient-to-r from-slate-800 to-slate-950 text-white rounded-2xl shadow-sm">
-          <div class="text-[10px] uppercase font-black tracking-widest text-slate-400">Paso 5 de 5 • Roles de Almacén</div>
-          <h4 class="text-base font-black">Acceso Rápido por Perfil & Pruebas en Vivo</h4>
-          <p class="text-xs text-slate-300 mt-0.5">Cambia de usuario con un solo clic para testear el sistema desde la perspectiva de cada empleado.</p>
-        </div>
-
-        <div class="space-y-2 text-xs">
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-slate-900">🏢 Supervisor Central (Dashboard & Carga)</div>
-              <div class="text-[10px] text-slate-500">Perfil: Central / Supervisor</div>
-            </div>
-            <button type="button" onclick="quickLoginAs('central', '123456')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg text-xs shadow-xs transition">
-              Entrar como Central
-            </button>
-          </div>
-
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-slate-900">📦 Pickeador de Campo (Colectora / Racks)</div>
-              <div class="text-[10px] text-slate-500">Perfil: Operario Picking</div>
-            </div>
-            <button type="button" onclick="quickLoginAs('picker1', '123456')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-xs transition">
-              Entrar como Picker
-            </button>
-          </div>
-
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-slate-900">📋 Control de Despacho (Checker / Remitos)</div>
-              <div class="text-[10px] text-slate-500">Perfil: Control y Auditoría</div>
-            </div>
-            <button type="button" onclick="quickLoginAs('control1', '123456')" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg text-xs shadow-xs transition">
-              Entrar como Checker
-            </button>
-          </div>
-
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-slate-900">🚜 Autoelevador / Clarkista (Altura & Muelle)</div>
-              <div class="text-[10px] text-slate-500">Perfil: Clarkista Habilitado</div>
-            </div>
-            <button type="button" onclick="quickLoginAs('clark1', '123456')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-xs shadow-xs transition">
-              Entrar como Clarkista
-            </button>
-          </div>
-
-          <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
-            <div>
-              <div class="font-bold text-slate-900">👑 Administrador Global SaaS</div>
-              <div class="text-[10px] text-slate-500">Perfil: Superadmin</div>
-            </div>
-            <button type="button" onclick="quickLoginAs('superadmin', 'admin123')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs shadow-xs transition">
-              Entrar como Superadmin
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-          <span class="text-[11px] text-slate-500 font-medium">¿Deseas reiniciar la base para arrancar de cero?</span>
-          <button type="button" onclick="resetDemoTenantData()" class="px-3 py-1.5 bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-700 font-bold rounded-lg text-xs transition">
-            🔄 Resetear Almacén Demo
-          </button>
         </div>
       </div>
     `;
