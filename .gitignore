@@ -1,9 +1,6 @@
 # Dependencias
 node_modules/
 
-# Archivos de build (Render los compila automáticamente)
-dist/
-
 # Base de datos local PGlite y backups
 data/
 *.pid
