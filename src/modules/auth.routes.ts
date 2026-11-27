@@ -198,6 +198,16 @@ router.get('/me', authMiddleware, async (req: Request, res: Response) => {
 
     const user = userRes.rows[0] as any;
     user.allowed_transactions = parsePostgresArray(user.allowed_transactions);
+
+    // Calcular prefijo obligatorio de 4 letras del tenant/proyecto
+    let tenantPrefix = 'LOGI';
+    if (user.subdomain) {
+      tenantPrefix = user.subdomain.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase();
+    } else if (user.business_name) {
+      tenantPrefix = user.business_name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase();
+    }
+    user.tenant_prefix = tenantPrefix;
+
     let quotaInfo = null;
 
     if (user.tenant_id) {
@@ -273,6 +283,31 @@ router.post('/users', authMiddleware, requireRole(['CENTRAL', 'SUPERADMIN']), as
   }
 
   try {
+    // 1. Obtener y calcular prefijo de 4 letras obligatorio del tenant/proyecto
+    let prefix = 'logi';
+    if (req.user!.tenantId) {
+      const tRes = await db.query('SELECT business_name, subdomain FROM tenants WHERE id = $1', [req.user!.tenantId]);
+      if (tRes.rows.length > 0) {
+        const t = tRes.rows[0] as any;
+        const candidate = t.subdomain || t.business_name || 'logi';
+        prefix = candidate.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toLowerCase();
+      }
+    }
+
+    let cleanUsername = username.trim().toLowerCase();
+    // Forzar que el usuario comience obligatoriamente con el prefijo del proyecto (ej: logi_carlos)
+    if (!cleanUsername.startsWith(`${prefix}_`)) {
+      const stripped = cleanUsername.replace(new RegExp(`^${prefix}_?`), '').replace(/^_+/, '');
+      cleanUsername = `${prefix}_${stripped}`;
+    }
+
+    // Verificar si ya existe ese nombre de usuario exacto en el sistema
+    const existing = await db.query('SELECT id FROM users WHERE username = $1', [cleanUsername]);
+    if (existing.rows.length > 0) {
+      res.status(409).json({ error: `El usuario '${cleanUsername}' ya está en uso. Por favor elija otro nombre.` });
+      return;
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
     const txs = Array.isArray(allowedTransactions) ? allowedTransactions : ['LS02N','LS24','LS26','LT01','LT03','LT12','MIGO','MMBE','MB51','VL06O'];
     const quals = Array.isArray(qualifiedRoles) && qualifiedRoles.length > 0 ? qualifiedRoles : [role];
@@ -282,7 +317,7 @@ router.post('/users', authMiddleware, requireRole(['CENTRAL', 'SUPERADMIN']), as
       `INSERT INTO users (tenant_id, username, password_hash, full_name, role, email, allowed_transactions, qualified_roles, auto_reassignment_enabled)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id, username, full_name, email, role, status, is_active, allowed_transactions, qualified_roles, auto_reassignment_enabled, created_at`,
-      [req.user!.tenantId, username.trim(), passwordHash, fullName.trim(), role, email?.trim() || null, txs, quals, autoReassign]
+      [req.user!.tenantId, cleanUsername, passwordHash, fullName.trim(), role, email?.trim() || null, txs, quals, autoReassign]
     );
 
     const newUser = result.rows[0] as any;
@@ -338,7 +373,23 @@ router.patch('/users/:id', authMiddleware, requireRole(['CENTRAL', 'SUPERADMIN',
     }
 
     if (username && String(username).trim().length > 0) {
-      params.push(String(username).trim());
+      let cleanUsername = String(username).trim().toLowerCase();
+      if (existingUser.username !== 'central' && existingUser.username !== 'superadmin') {
+        let prefix = 'logi';
+        if (existingUser.tenant_id) {
+          const tRes = await db.query('SELECT business_name, subdomain FROM tenants WHERE id = $1', [existingUser.tenant_id]);
+          if (tRes.rows.length > 0) {
+            const t = tRes.rows[0] as any;
+            const candidate = t.subdomain || t.business_name || 'logi';
+            prefix = candidate.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toLowerCase();
+          }
+        }
+        if (!cleanUsername.startsWith(`${prefix}_`)) {
+          const stripped = cleanUsername.replace(new RegExp(`^${prefix}_?`), '').replace(/^_+/, '');
+          cleanUsername = `${prefix}_${stripped}`;
+        }
+      }
+      params.push(cleanUsername);
       updates.push(`username = $${params.length}`);
     }
 

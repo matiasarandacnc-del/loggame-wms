@@ -2572,27 +2572,67 @@ async function unassignCurrentOrder() {
   await confirmOrderAssignment();
 }
 
+function getActiveProjectPrefix() {
+  let prefix = 'LOGI';
+  if (currentTenant && currentTenant.subdomain) {
+    prefix = currentTenant.subdomain.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase();
+  } else if (currentTenant && currentTenant.name) {
+    prefix = currentTenant.name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase();
+  } else if (currentUser && currentUser.tenant_prefix) {
+    prefix = currentUser.tenant_prefix.toUpperCase();
+  }
+  return prefix || 'LOGI';
+}
+
 // 4.2 Agregar Colaborador
 function openNewCollaboratorModal() {
   document.getElementById('newCollabName').value = '';
   document.getElementById('newCollabUsername').value = '';
   document.getElementById('newCollabEmail').value = '';
   document.getElementById('newCollabPassword').value = '';
+
+  const prefix = getActiveProjectPrefix();
+  const prefixBadge = document.getElementById('newCollabPrefixBadge');
+  if (prefixBadge) prefixBadge.innerText = prefix + '_';
+
+  const updatePreview = () => {
+    const rawVal = document.getElementById('newCollabUsername').value.trim().toLowerCase();
+    const clean = rawVal.replace(new RegExp('^' + prefix.toLowerCase() + '_?'), '').replace(/^_+/, '');
+    const previewEl = document.getElementById('newCollabPreview');
+    if (previewEl) {
+      previewEl.innerText = clean ? `${prefix.toLowerCase()}_${clean}` : `${prefix.toLowerCase()}_...`;
+    }
+  };
+
+  const userInp = document.getElementById('newCollabUsername');
+  if (userInp) {
+    userInp.oninput = updatePreview;
+    updatePreview();
+  }
+
   document.getElementById('modalNewCollaborator').classList.remove('hidden');
 }
 
 async function submitNewCollaborator() {
   const token = getAuthToken();
   const fullName = document.getElementById('newCollabName').value.trim();
-  const username = document.getElementById('newCollabUsername').value.trim();
+  const rawUsername = document.getElementById('newCollabUsername').value.trim();
   const email = document.getElementById('newCollabEmail').value.trim();
   const password = document.getElementById('newCollabPassword').value;
   const role = document.getElementById('newCollabRole').value;
 
-  if (!fullName || !username || !password) {
+  if (!fullName || !rawUsername || !password) {
     alert('Complete los campos obligatorios: Nombre, Usuario y Contraseña.');
     return;
   }
+
+  const prefix = getActiveProjectPrefix().toLowerCase();
+  const cleanSuffix = rawUsername.toLowerCase().replace(new RegExp('^' + prefix + '_?'), '').replace(/^_+/, '');
+  if (!cleanSuffix) {
+    alert(`Por favor ingrese un nombre de usuario después del prefijo obligatorio ${prefix.toUpperCase()}_`);
+    return;
+  }
+  const finalUsername = `${prefix}_${cleanSuffix}`;
 
   try {
     let defaultTxs = ['LS24'];
@@ -2609,7 +2649,7 @@ async function submitNewCollaborator() {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ fullName, username, email: email || undefined, password, role, allowedTransactions: defaultTxs })
+      body: JSON.stringify({ fullName, username: finalUsername, email: email || undefined, password, role, allowedTransactions: defaultTxs })
     });
 
     const data = await res.json();
@@ -2620,7 +2660,7 @@ async function submitNewCollaborator() {
 
     closeModal('modalNewCollaborator');
     loadCollaborators();
-    alert(`🎉 Colaborador ${fullName} registrado con éxito.` + (email ? `\nCorreo vinculado: ${email}` : ''));
+    alert(`🎉 Colaborador ${fullName} (@${data.username || finalUsername}) registrado con éxito.` + (email ? `\nCorreo vinculado: ${email}` : ''));
   } catch (err) {
     alert('Error conectando con el servidor.');
   }
@@ -2643,6 +2683,10 @@ function openEditCollaboratorModal(userId) {
   document.getElementById('editCollabRole').disabled = (user.username === 'central');
   document.getElementById('editCollabActive').value = user.is_active ? 'true' : 'false';
   document.getElementById('editCollabPassword').value = '';
+
+  const prefix = getActiveProjectPrefix();
+  const editBadge = document.getElementById('editCollabPrefixBadge');
+  if (editBadge) editBadge.innerText = prefix + '_';
 
   // Cargar lista de roles calificados (polifuncionalidad)
   const userQualRoles = Array.isArray(user.qualified_roles) && user.qualified_roles.length > 0
@@ -2731,6 +2775,15 @@ async function saveCollaboratorEdits() {
     return;
   }
 
+  const prefix = getActiveProjectPrefix().toLowerCase();
+  let finalUsername = username.toLowerCase();
+  if (finalUsername !== 'central' && finalUsername !== 'superadmin') {
+    if (!finalUsername.startsWith(prefix + '_')) {
+      const stripped = finalUsername.replace(new RegExp('^' + prefix + '_?'), '').replace(/^_+/, '');
+      finalUsername = `${prefix}_${stripped}`;
+    }
+  }
+
   // Recopilar las transacciones seleccionadas
   const checkedTxs = Array.from(document.querySelectorAll('input[name="collabTxAuth"]:checked')).map(cb => cb.value);
 
@@ -2745,7 +2798,7 @@ async function saveCollaboratorEdits() {
   try {
     const payload = {
       fullName,
-      username,
+      username: finalUsername,
       email: email || '',
       role,
       isActive,
