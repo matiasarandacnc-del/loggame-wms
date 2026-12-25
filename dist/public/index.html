@@ -14,6 +14,8 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- HTML5 QR / Barcode Scanner para cámara de celular -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Three.js para Torre de Control 3D Isométrica (Modo Planta Viva) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <style>
     /* Estilos para colectoras y escaneo rápido */
     .barcode-input:focus {
@@ -403,11 +405,15 @@
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
           
-          <!-- ACCESO DIRECTO AL PORTAL DE TURNOS DE PROVEEDORES -->
-          <div class="pt-3 border-t border-slate-100 text-center">
+          <!-- ACCESO DIRECTO AL PORTAL DE TURNOS DE PROVEEDORES Y FILA CHOFERES -->
+          <div class="pt-3 border-t border-slate-100 text-center space-y-2">
             <a href="/proveedores.html" class="inline-flex items-center gap-2 text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-2 rounded-lg transition w-full justify-center shadow-2xs">
               <i data-lucide="truck" class="w-4 h-4 text-amber-600"></i>
               <span>¿Eres Proveedor? Solicitar Turno de Entrega aquí ➔</span>
+            </a>
+            <a href="/chofer.html" class="inline-flex items-center gap-2 text-xs font-bold text-sky-700 hover:text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3 py-2 rounded-lg transition w-full justify-center shadow-2xs">
+              <i data-lucide="smartphone" class="w-4 h-4 text-sky-600"></i>
+              <span>¿Sos Chofer en Playa? Ver tu N° de Fila y Puerta aquí ➔</span>
             </a>
           </div>
         </div>
@@ -516,6 +522,10 @@
           <p class="text-xs text-slate-500">Carga de órdenes, monitoreo de colaboradores y gestión de almacén.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnOpenPlantMonitor" onclick="openPlantMonitor('all', '3d')" class="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 active:scale-95 text-white rounded-lg text-xs font-black shadow-md flex items-center gap-1.5 transition cursor-pointer border border-cyan-400/50" title="Abrir Torre de Control y Monitores por Sector (Vista Planta 3D y Corporativa)">
+            <i data-lucide="tv" class="w-4 h-4 text-cyan-200"></i>
+            <span>📺 Monitores de Planta</span>
+          </button>
           <button id="btnToggleCentralFullscreen" onclick="toggleCentralFullscreen()" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white rounded-lg text-xs font-bold shadow-sm flex items-center gap-1.5 transition cursor-pointer border border-slate-700 hover:border-slate-500" title="Ver Panel Central en Pantalla Completa (F11 / Pantalla Completa)">
             <i data-lucide="maximize" class="w-4 h-4 text-emerald-400"></i>
             <span id="btnFullscreenText">Pantalla Completa</span>
@@ -1372,6 +1382,10 @@
             <span id="opUserRole" class="text-[9px] px-1.5 py-0.2 rounded font-mono font-bold bg-blue-100 text-blue-800 shrink-0">PICKER</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnOpReceivingMonitor" onclick="openPlantMonitor('receiving', 'corp')" type="button" class="hidden px-2 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-[10px] font-bold shadow-xs flex items-center gap-1 transition cursor-pointer" title="Abrir Monitor de Recepción para llamar camiones a puerta">
+              <i data-lucide="tv" class="w-3 h-3"></i>
+              <span class="hidden sm:inline">Llamar Camiones</span>
+            </button>
             <button id="btnOpNewRemito" onclick="openNewOrderModal()" type="button" class="hidden px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[10px] font-bold shadow-xs flex items-center gap-1 transition" title="Cargar remito físico con foto/OCR o manual">
               <i data-lucide="scan-line" class="w-3 h-3"></i>
               <span class="hidden sm:inline">+ Remito</span>
@@ -2202,6 +2216,8 @@
           <option value="CHECKER">Controlador de Despacho</option>
           <option value="INVENTORY_LEAD">Líder de Inventario</option>
           <option value="RECEIVING">Control de Ingreso (Recepción / Muelle Inbound)</option>
+          <option value="GUARD">🛡️ Guardia de Portería (Check-in Camiones y Fila)</option>
+          <option value="MONITOR">📺 Monitor de Planta / TV de Sector (Solo Lectura)</option>
           <option value="CENTRAL">Supervisor Central</option>
         </select>
       </div>
@@ -2263,6 +2279,8 @@
               <option value="CHECKER">Control de Despacho</option>
               <option value="INVENTORY_LEAD">Líder de Inventario</option>
               <option value="RECEIVING">Control de Ingreso (Recepción)</option>
+              <option value="GUARD">🛡️ Guardia de Portería (Registro Camiones)</option>
+              <option value="MONITOR">📺 Monitor de Planta / TV (Solo Lectura)</option>
               <option value="CENTRAL">Supervisor Central</option>
             </select>
           </div>
@@ -4954,6 +4972,306 @@
   </div>
 
   <!-- ========================================================================= -->
+  <!-- VISTA 5: TORRE DE CONTROL & MONITOR DE PLANTA (PLANTA 3D + CORPORATIVO)   -->
+  <!-- ========================================================================= -->
+  <section id="viewMonitor" class="hidden fixed inset-0 z-50 bg-slate-950 text-white flex flex-col overflow-hidden select-none">
+    <!-- BARRA SUPERIOR HUD ESTILO TORRE DE CONTROL -->
+    <div class="bg-slate-900/95 backdrop-blur-md border-b border-slate-700/80 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap z-30 shadow-xl">
+      <!-- Izquierda: Volver (solo Jefe) + Marca + En Vivo -->
+      <div class="flex items-center gap-2.5">
+        <button id="btnMonitorBackToCentral" onclick="closePlantMonitor()" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 flex items-center gap-1 transition cursor-pointer" title="Volver al Panel Central">
+          <span>← Panel Jefe</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow text-sm font-black">
+            📦
+          </div>
+          <div class="leading-tight">
+            <div class="flex items-center gap-2">
+              <span class="font-black text-sm tracking-tight text-white">LogGame WMS</span>
+              <span class="text-slate-400 text-xs font-semibold hidden sm:inline">• TORRE DE CONTROL</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-black flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>EN VIVO</span>
+              </span>
+            </div>
+            <div class="text-[10px] text-slate-400 flex items-center gap-2">
+              <span id="monitorTenantTitle">Planta Operativa</span>
+              <span>•</span>
+              <span id="monitorLiveClock" class="font-mono text-cyan-300">--:--:--</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Centro: Botonera de Sectores -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <button id="btnMonitorSecAll" onclick="setMonitorSector('all')" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-white text-slate-950 shadow-md cursor-pointer">
+          <span>Planta Completa</span>
+        </button>
+        <button id="btnMonitorSecReceiving" onclick="setMonitorSector('receiving')" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 cursor-pointer">
+          <span>🚚 Recepción</span>
+        </button>
+        <button id="btnMonitorSecWarehouse" onclick="setMonitorSector('warehouse')" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 cursor-pointer">
+          <span>🚜 Almacén</span>
+        </button>
+        <button id="btnMonitorSecPicking" onclick="setMonitorSector('picking')" type="button" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-600 cursor-pointer">
+          <span>📦 Picking & Despacho</span>
+        </button>
+      </div>
+
+      <!-- Derecha: Toggle Corporativo / Modo Planta 3D + Controles TV -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-1 flex items-center gap-1">
+          <button id="btnMonitorModeCorp" onclick="setMonitorMode('corp')" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer">
+            <span>📊 Corporativo</span>
+          </button>
+          <button id="btnMonitorMode3D" onclick="setMonitorMode('3d')" type="button" class="px-3 py-1.5 rounded-lg text-xs font-black bg-cyan-500 text-slate-950 shadow cursor-pointer">
+            <span>🎮 Modo Planta 3D</span>
+          </button>
+        </div>
+
+        <select id="monitorSlaSelect" onchange="changeMonitorSla(this.value)" class="bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold rounded-lg px-2 py-1.5 cursor-pointer" title="Tiempo máximo antes de alerta roja (😡) en Recepción">
+          <option value="20">SLA 20m</option>
+          <option value="30">SLA 30m</option>
+          <option value="45" selected>SLA 45m</option>
+          <option value="60">SLA 60m</option>
+        </select>
+
+        <button id="btnMonitorDemoSim" onclick="toggleMonitorDemoSimulation()" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700 flex items-center gap-1 cursor-pointer" title="Activa tráfico simulado de camiones, maquinistas y pedidos para demostraciones">
+          <span>✨ Simular Demo</span>
+        </button>
+
+        <button id="btnMonitorAutoRotate" onclick="toggleMonitorAutoRotate()" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700 flex items-center gap-1 cursor-pointer" title="Rotar automáticamente por los sectores cada 20 segundos">
+          <span>🔄 Rotar TV</span>
+        </button>
+
+        <button onclick="copyMonitorTvLink()" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-cyan-300 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 cursor-pointer" title="Copiar enlace directo fijo para el televisor de este sector">
+          <span>🔗 Link TV</span>
+        </button>
+
+        <button onclick="toggleMonitorFullscreen()" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-700 cursor-pointer" title="Pantalla Completa">
+          <span>⛶</span>
+        </button>
+
+        <button onclick="logout()" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-950/70 hover:bg-rose-800 text-rose-200 border border-rose-700/60 cursor-pointer" title="Cerrar Sesión">
+          <span>Salir</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CONTENEDOR MODO PLANTA 3D ISOMÉTRICA (ESTILO TILES SURVIVE!) -->
+    <div id="monitor3DContainer" class="relative flex-1 overflow-hidden bg-emerald-400">
+      <!-- Canvas WebGL Three.js -->
+      <div id="monitor3DCanvasHost" class="w-full h-full"></div>
+
+      <!-- CAPA DE TARJETAS KPI FLOTANTES OSCURAS (CON PINES A CADA SECTOR) -->
+      <div class="absolute inset-0 pointer-events-none overflow-hidden z-10">
+        <!-- Pin 1: Recepción -->
+        <div id="kpiPinReceiving" onclick="setMonitorSector('receiving')"
+             class="absolute top-0 left-0 pointer-events-auto cursor-pointer group transition-shadow">
+          <div class="bg-slate-900/90 backdrop-blur-md border border-slate-600/80 group-hover:border-sky-400 rounded-2xl px-3.5 py-2 shadow-2xl min-w-[235px]">
+            <div class="text-[11px] font-black tracking-wide text-white flex items-center justify-between gap-2">
+              <span>🚚 RECEPCIÓN</span>
+              <span class="text-[9px] text-sky-300 font-bold group-hover:underline">Ver sector ➔</span>
+            </div>
+            <div id="kpiPinReceivingText" class="text-[11px] text-slate-200 mt-0.5 whitespace-nowrap">
+              Cargando...
+            </div>
+          </div>
+          <div class="w-0.5 h-8 bg-slate-900/75 mx-auto"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-sky-400 border-2 border-white mx-auto -mt-1 shadow"></div>
+        </div>
+
+        <!-- Pin 2: Almacén & Autoelevadores -->
+        <div id="kpiPinWarehouse" onclick="setMonitorSector('warehouse')"
+             class="absolute top-0 left-0 pointer-events-auto cursor-pointer group transition-shadow">
+          <div class="bg-slate-900/90 backdrop-blur-md border border-slate-600/80 group-hover:border-amber-400 rounded-2xl px-3.5 py-2 shadow-2xl min-w-[255px]">
+            <div class="text-[11px] font-black tracking-wide text-white flex items-center justify-between gap-2">
+              <span>🚜 ALMACÉN</span>
+              <span class="text-[9px] text-amber-300 font-bold group-hover:underline">Ver sector ➔</span>
+            </div>
+            <div id="kpiPinWarehouseText" class="text-[11px] text-slate-200 mt-0.5 whitespace-nowrap">
+              Cargando...
+            </div>
+          </div>
+          <div class="w-0.5 h-8 bg-slate-900/75 mx-auto"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white mx-auto -mt-1 shadow"></div>
+        </div>
+
+        <!-- Pin 3: Picking & Despacho -->
+        <div id="kpiPinPicking" onclick="setMonitorSector('picking')"
+             class="absolute top-0 left-0 pointer-events-auto cursor-pointer group transition-shadow">
+          <div class="bg-slate-900/90 backdrop-blur-md border border-slate-600/80 group-hover:border-emerald-400 rounded-2xl px-3.5 py-2 shadow-2xl min-w-[285px]">
+            <div class="text-[11px] font-black tracking-wide text-white flex items-center justify-between gap-2">
+              <span>📦 PICKING & DESPACHO</span>
+              <span class="text-[9px] text-emerald-300 font-bold group-hover:underline">Ver sector ➔</span>
+            </div>
+            <div id="kpiPinPickingText" class="text-[11px] text-slate-200 mt-0.5 whitespace-nowrap">
+              Cargando...
+            </div>
+          </div>
+          <div class="w-0.5 h-8 bg-slate-900/75 mx-auto"></div>
+          <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white mx-auto -mt-1 shadow"></div>
+        </div>
+      </div>
+
+      <!-- CAPA DE EMOJIS DE ALERTA 😡 SOBRE CAMIONES DEMORADOS -->
+      <div id="monitor3DEmojiOverlay" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+      <!-- CAPA DE POPUPS FLOTANTES "+1 PALLET" / "+1 PEDIDO" -->
+      <div id="monitor3DPopupOverlay" class="absolute inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+      <!-- PANEL DESLIZABLE LATERAL AL ENTRAR A UN SECTOR EN 3D -->
+      <div id="monitor3DSectorDrawer" class="absolute top-4 right-4 bottom-4 w-80 sm:w-96 bg-slate-900/95 backdrop-blur-lg border border-slate-700 rounded-3xl p-4 shadow-2xl z-30 flex flex-col transition-all duration-300 translate-x-[120%] opacity-0 pointer-events-none">
+      </div>
+
+      <!-- CONTROLES INFERIORES DE CÁMARA -->
+      <div class="absolute bottom-4 left-4 z-20 flex items-center gap-2">
+        <button onclick="setMonitorSector('all')" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 backdrop-blur border border-slate-700 text-xs font-bold text-white shadow-lg cursor-pointer">
+          🎯 Centrar Planta
+        </button>
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/75 backdrop-blur border border-slate-700/70 text-[11px] text-slate-200">
+          <span>🖱️ Clic en un sector para entrar • Arrastrar para mover • Rueda para zoom</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENEDOR MODO CORPORATIVO / ANDON (BOTONERA TV) -->
+    <div id="monitorCorpContainer" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-950">
+      <div id="monitorCorpContent" class="max-w-[1700px] mx-auto">
+        <div class="text-center py-20 text-slate-400 text-sm">Cargando datos en tiempo real...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 6: TERMINAL DEL GUARDIA DE PORTERÍA (CHECK-IN CAMIONES & FILA)      -->
+  <!-- ========================================================================= -->
+  <section id="viewGuard" class="hidden max-w-6xl mx-auto p-3 sm:p-5 space-y-4">
+    <!-- Cabecera Portería -->
+    <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-2xl">🛡️</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base sm:text-lg font-black tracking-tight">Portería & Control de Acceso de Camiones</h2>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-500/20 text-sky-300 border border-sky-400/40">GUARDIA</span>
+          </div>
+          <p class="text-xs text-slate-400">Operador: <strong id="guardUserName" class="text-white">Guardia Portería</strong> • Registro de llegada, teléfono del chofer y cantidad de pallets</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <a href="/chofer.html" target="_blank" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-bold">
+          📱 Ver Portal Choferes
+        </a>
+        <button type="button" onclick="loadGuardTrucks()" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
+          🔄 Actualizar
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs Rápidos de Playa -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white border border-amber-200 rounded-2xl p-3.5 shadow-2xs">
+        <div class="text-[10px] font-black uppercase text-amber-700">Esperando en Playa</div>
+        <div id="guardStatWaiting" class="text-3xl font-black text-amber-600 mt-0.5">0</div>
+      </div>
+      <div class="bg-white border border-emerald-200 rounded-2xl p-3.5 shadow-2xs">
+        <div class="text-[10px] font-black uppercase text-emerald-700">Llamados a Puerta</div>
+        <div id="guardStatCalled" class="text-3xl font-black text-emerald-600 mt-0.5">0</div>
+      </div>
+      <div class="bg-white border border-blue-200 rounded-2xl p-3.5 shadow-2xs">
+        <div class="text-[10px] font-black uppercase text-blue-700">En Descarga</div>
+        <div id="guardStatUnloading" class="text-3xl font-black text-blue-600 mt-0.5">0</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs">
+        <div class="text-[10px] font-black uppercase text-slate-500">Turnos Pend. Hoy</div>
+        <div id="guardStatExpected" class="text-3xl font-black text-slate-800 mt-0.5">0</div>
+      </div>
+    </div>
+
+    <!-- Alerta de éxito tras check-in (con link y WhatsApp del chofer) -->
+    <div id="guardCheckinSuccessBox" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 shadow-sm"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- IZQUIERDA: FORMULARIO DE REGISTRO DE INGRESO -->
+      <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="border-b border-slate-100 pb-2.5">
+          <h3 class="font-black text-sm text-slate-900">📝 Registrar Ingreso de Camión a Planta</h3>
+          <p class="text-[11px] text-slate-500">Complementa los datos del Turnero e ingresa el camión a la fila de playa.</p>
+        </div>
+
+        <div id="guardLinkedApptBanner" class="hidden p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex items-center justify-between"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Proveedor / Empresa</label>
+            <input type="text" id="guardSupplierName" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-semibold" placeholder="Ej: Cafés del Sur S.A.">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Nombre del Chofer *</label>
+            <input type="text" id="guardDriverName" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 font-semibold" placeholder="Ej: Juan López">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-blue-700 mb-1">📱 Teléfono del Chofer *</label>
+            <input type="tel" id="guardDriverPhone" class="w-full border-2 border-blue-300 focus:border-blue-600 rounded-xl px-3 py-2 text-sm font-mono font-black text-slate-900" placeholder="Ej: 1155667788">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Patente / Dominio *</label>
+            <input type="text" id="guardVehiclePlate" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono uppercase font-bold text-slate-900" placeholder="Ej: AF 492 KL">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-amber-700 mb-1">📦 Cantidad de Pallets *</label>
+            <input type="number" min="0" id="guardPalletsCount" class="w-full border-2 border-amber-300 focus:border-amber-600 rounded-xl px-3 py-2 text-sm font-black text-slate-900" placeholder="Ej: 24">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">N° de Remito</label>
+            <input type="text" id="guardRemitoNumber" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900" placeholder="Ej: 0001-0048291">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Orden de Compra (OC)</label>
+            <input type="text" id="guardPoNumber" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900" placeholder="Ej: OC-2026-441">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">Transporte</label>
+            <input type="text" id="guardCarrierName" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900" placeholder="Ej: Expreso Sur">
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-600 mb-1">DNI Chofer</label>
+            <input type="text" id="guardDriverDni" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono text-slate-900" placeholder="Ej: 32.441.220">
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-2.5 cursor-pointer">
+          <input type="checkbox" id="guardDocsVerified" checked class="w-4 h-4 accent-emerald-600">
+          <span>Documentación básica verificada (Remito / Seguro / ART)</span>
+        </label>
+
+        <button type="button" onclick="submitGuardTruckCheckin()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-700 hover:to-sky-700 text-white font-black text-sm shadow-md transition cursor-pointer">
+          ✅ Registrar Ingreso y Asignar N° de Fila
+        </button>
+      </div>
+
+      <!-- DERECHA: TURNOS PROGRAMADOS DE HOY + PLAYA ACTIVA -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-sm text-slate-900">📅 Turnos Programados Hoy (Pendientes de Llegada)</h3>
+            <span class="text-[10px] text-slate-500 font-bold">Clic para pre-cargar datos</span>
+          </div>
+          <div id="guardExpectedList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-2.5">
+          <h3 class="font-black text-sm text-slate-900">🚚 Camiones Actualmente en Playa / Llamados / Descarga</h3>
+          <div id="guardActiveYardList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================= -->
   <!-- CONTENEDOR DE ALERTAS / TOASTS DE ERROR Y ESTADO -->
   <!-- ========================================================================= -->
   <div id="sapAlertBannerContainer" class="fixed bottom-5 right-5 z-50 pointer-events-none flex flex-col gap-2 max-w-md w-full px-4 sm:px-0">
@@ -4961,7 +5279,9 @@
 
   <!-- SCRIPT LÓGICA FRONTEND -->
   <script src="qr.js"></script>
-  <script src="app.js?v=4.7"></script>
+  <script src="app.js?v=4.9"></script>
   <script src="gamification.js?v=1.3"></script>
+  <script src="monitor.js?v=1.2"></script>
+  <script src="guard.js?v=1.0"></script>
 </body>
 </html>

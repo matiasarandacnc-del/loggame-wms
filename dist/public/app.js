@@ -176,6 +176,20 @@ async function checkSession() {
     if (currentUser.role === 'SUPERADMIN') {
       showView('viewSuperadmin');
       loadSuperadminData();
+    } else if (currentUser.role === 'MONITOR') {
+      if (typeof openPlantMonitor === 'function') {
+        openPlantMonitor();
+      } else {
+        showView('viewMonitor');
+      }
+      return;
+    } else if (currentUser.role === 'GUARD') {
+      if (typeof openGuardTerminal === 'function') {
+        openGuardTerminal();
+      } else {
+        showView('viewGuard');
+      }
+      return;
     } else if (currentUser.role === 'CENTRAL') {
       showView('viewCentral');
       loadCentralDashboard();
@@ -258,6 +272,12 @@ function updateHeaderUI() {
 }
 
 function logout() {
+  if (typeof MonitorState !== 'undefined' && MonitorState.isOpen) {
+    MonitorState.isOpen = false;
+    if (MonitorState.pollTimer) { clearInterval(MonitorState.pollTimer); MonitorState.pollTimer = null; }
+    if (MonitorState.rotateTimer) { clearInterval(MonitorState.rotateTimer); MonitorState.rotateTimer = null; }
+    if (typeof stopMonitor3DLoop === 'function') stopMonitor3DLoop();
+  }
   removeAuthToken();
   currentUser = null;
   currentTenant = null;
@@ -268,12 +288,18 @@ function logout() {
 }
 
 function showView(viewId) {
-  ['viewAuth', 'viewSuperadmin', 'viewCentral', 'viewOperative'].forEach(id => {
+  ['viewAuth', 'viewSuperadmin', 'viewCentral', 'viewOperative', 'viewMonitor', 'viewGuard'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
   const target = document.getElementById(viewId);
   if (target) target.classList.remove('hidden');
+
+  // Asegurar que la cabecera global vuelva a mostrarse fuera del Monitor
+  const mainHeader = document.querySelector('body > header');
+  if (mainHeader && viewId !== 'viewMonitor') {
+    mainHeader.classList.remove('hidden');
+  }
 
   // Ajustar ancho del contenedor principal: en Panel Central se aprovecha el 100% de la pantalla PC
   const mainCont = document.getElementById('mainContentContainer');
@@ -1318,7 +1344,7 @@ let touchStartX = 0;
 let touchStartY = 0;
 let isTouchDragging = false;
 
-const DEFAULT_COLLAB_COLUMNS_ORDER = ['CENTRAL', 'PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING'];
+const DEFAULT_COLLAB_COLUMNS_ORDER = ['CENTRAL', 'PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'GUARD'];
 
 function getCollabColumnsOrder() {
   try {
@@ -1579,6 +1605,17 @@ const ROLE_SECTIONS = [
     headerText: 'text-teal-800',
     badgeClass: 'bg-teal-100 text-teal-800 border-teal-200',
     avatarBg: 'bg-teal-50 text-teal-700 border-teal-200'
+  },
+  {
+    role: 'GUARD',
+    tabName: 'Guardia Portería',
+    title: 'Guardias de Portería (Registro Camiones, Pallets y Fila)',
+    badge: 'GUARDIA',
+    icon: 'shield-check',
+    headerBg: 'bg-sky-50',
+    headerText: 'text-sky-900',
+    badgeClass: 'bg-sky-100 text-sky-900 border-sky-300',
+    avatarBg: 'bg-sky-50 text-sky-700 border-sky-200'
   }
 ];
 
@@ -2640,6 +2677,8 @@ async function submitNewCollaborator() {
     else if (role === 'FORKLIFT') defaultTxs = ['LT01', 'LT12', 'LS24', 'LS02N'];
     else if (role === 'CHECKER') defaultTxs = ['VL06O', 'LS24', 'MB51', 'MMBE'];
     else if (role === 'RECEIVING') defaultTxs = ['MIGO', 'LT01', 'LS24', 'MMBE'];
+    else if (role === 'GUARD') defaultTxs = [];
+    else if (role === 'MONITOR') defaultTxs = [];
     else if (role === 'INVENTORY_LEAD') defaultTxs = ['LS24', 'LS26', 'MIGO', 'MMBE', 'MB51', 'LS02N'];
     else defaultTxs = ['LS02N', 'LS24', 'LS26', 'LT01', 'LT03', 'LT12', 'MIGO', 'MMBE', 'MB51', 'VL06O'];
 
@@ -3228,11 +3267,19 @@ async function loadOperativeTerminal(silent = false) {
   }
 
   const btnOpRemito = document.getElementById('btnOpNewRemito');
+  const btnOpRecMon = document.getElementById('btnOpReceivingMonitor');
   if (btnOpRemito) {
     if (currentUser.role === 'RECEIVING' || currentUser.role === 'CENTRAL') {
       btnOpRemito.classList.remove('hidden');
     } else {
       btnOpRemito.classList.add('hidden');
+    }
+  }
+  if (btnOpRecMon) {
+    if (currentUser.role === 'RECEIVING' || currentUser.role === 'CENTRAL') {
+      btnOpRecMon.classList.remove('hidden');
+    } else {
+      btnOpRecMon.classList.add('hidden');
     }
   }
 
@@ -6093,12 +6140,34 @@ function renderAppointmentsCards(list) {
         </button>
       `;
     } else if (a.status === 'ARRIVED') {
-      statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300">📦 EN MUELLE / DESCARGANDO</span>';
+      statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">⏳ EN PLAYA (PORTERÍA)</span>';
       actionButtons = `
-        <span class="text-xs font-bold text-blue-800 flex items-center gap-1">
-          <i data-lucide="check-circle-2" class="w-4 h-4 text-blue-600"></i> Orden de Ingreso Generada
-        </span>
+        <button type="button" onclick="callTruckToDockPrompt('${a.id}', '${(a.supplier_name || a.supplier_name_manual || a.carrier_name || 'Camión').replace(/'/g, '')}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-black shadow-xs flex items-center gap-1 transition cursor-pointer">
+          <span>📢 Llamar a Puerta</span>
+        </button>
+        ${!a.work_order_id ? `
+          <button type="button" onclick="startReceivingFromAppointment('${a.id}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-xs transition cursor-pointer">
+            🚀 Crear Orden Ingreso
+          </button>
+        ` : ''}
       `;
+    } else if (a.status === 'CALLED') {
+      statusBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-900 border border-emerald-400 animate-pulse">📢 LLAMADO → ${a.called_dock || a.dock_number || 'MUELLE-IN-01'}</span>`;
+      actionButtons = `
+        <button type="button" onclick="startUnloadTruckFromMonitor('${a.id}')" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-black shadow-xs transition cursor-pointer">
+          🚚 Iniciar Descarga
+        </button>
+      `;
+    } else if (a.status === 'IN_PROGRESS') {
+      statusBadge = `<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-100 text-blue-900 border border-blue-300">🚚 DESCARGANDO (${a.dock_number || 'MUELLE'})</span>`;
+      actionButtons = `
+        <button type="button" onclick="completeUnloadTruckFromMonitor('${a.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition cursor-pointer">
+          ✅ Finalizar Descarga
+        </button>
+      `;
+    } else if (a.status === 'COMPLETED') {
+      statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-800 border border-emerald-200">✅ DESCARGA COMPLETADA</span>';
+      actionButtons = `<span class="text-xs font-bold text-emerald-700">✓ Finalizado</span>`;
     } else if (a.status === 'REJECTED') {
       statusBadge = '<span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-red-100 text-red-900 border border-red-300">❌ RECHAZADO</span>';
       actionButtons = `<span class="text-xs text-red-600 italic font-semibold">Motivo: ${a.rejection_reason || 'Sin especificar'}</span>`;
@@ -6130,7 +6199,12 @@ function renderAppointmentsCards(list) {
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div>
           <span class="text-[10px] uppercase font-bold text-slate-400">Proveedor</span>
-          <div class="font-black text-slate-900 text-sm mt-0.5">${a.supplier_name}</div>
+          <div class="font-black text-slate-900 text-sm mt-0.5">${a.supplier_name || a.supplier_name_manual || a.carrier_name || 'Proveedor Directo'}</div>
+          <div class="text-[11px] text-slate-600 mt-1 flex items-center gap-2 flex-wrap">
+            <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-bold">📦 ${a.pallets_count || 0} pallets</span>
+            ${a.driver_phone ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 font-mono font-bold">📱 ${a.driver_phone}</span>` : ''}
+            ${a.remito_number ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono">Rem: ${a.remito_number}</span>` : ''}
+          </div>
           <div class="text-slate-500 font-mono text-[11px]">CUIT: ${a.supplier_cuit}</div>
         </div>
         <div>

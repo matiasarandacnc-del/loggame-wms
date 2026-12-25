@@ -464,9 +464,9 @@ router.get('/appointments/list', auth_js_1.authMiddleware, async (req, res) => {
     try {
         let query = `
       SELECT da.*,
-             s.name as supplier_name,
+             COALESCE(s.name, da.supplier_name_manual, da.carrier_name, 'Proveedor Directo') as supplier_name,
              s.tax_id as supplier_cuit,
-             s.phone as supplier_phone,
+             COALESCE(s.phone, da.driver_phone) as supplier_phone,
              u.full_name as approved_by_name,
              COALESCE((
                SELECT json_agg(json_build_object(
@@ -483,7 +483,7 @@ router.get('/appointments/list', auth_js_1.authMiddleware, async (req, res) => {
                WHERE dal.appointment_id = da.id
              ), '[]'::json) as lines
       FROM delivery_appointments da
-      JOIN suppliers s ON s.id = da.supplier_id
+      LEFT JOIN suppliers s ON s.id = da.supplier_id
       LEFT JOIN users u ON u.id = da.approved_by_user_id
       WHERE da.tenant_id = $1
     `;

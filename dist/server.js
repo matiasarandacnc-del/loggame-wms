@@ -18,6 +18,8 @@ const telemetry_routes_js_1 = __importDefault(require("./modules/telemetry.route
 const products_routes_js_1 = __importDefault(require("./modules/products.routes.js"));
 const gamification_routes_js_1 = __importDefault(require("./modules/gamification.routes.js"));
 const replenishment_agent_js_1 = __importDefault(require("./modules/replenishment.agent.js"));
+const monitor_routes_js_1 = __importDefault(require("./modules/monitor.routes.js"));
+const gate_routes_js_1 = __importDefault(require("./modules/gate.routes.js"));
 const https_1 = __importDefault(require("https"));
 const selfsigned_1 = __importDefault(require("selfsigned"));
 const fs_1 = __importDefault(require("fs"));
@@ -70,6 +72,8 @@ app.use('/api/telemetry', telemetry_routes_js_1.default);
 app.use('/api/products', products_routes_js_1.default);
 app.use('/api/gamification', gamification_routes_js_1.default);
 app.use('/api/replenishment', replenishment_agent_js_1.default);
+app.use('/api/monitor', monitor_routes_js_1.default);
+app.use('/api/gate', gate_routes_js_1.default);
 // Healthcheck
 app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });

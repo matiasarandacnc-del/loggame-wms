@@ -13,6 +13,8 @@ import telemetryRoutes from './modules/telemetry.routes.js';
 import productsRoutes from './modules/products.routes.js';
 import gamificationRoutes from './modules/gamification.routes.js';
 import replenishmentRoutes from './modules/replenishment.agent.js';
+import monitorRoutes from './modules/monitor.routes.js';
+import gateRoutes from './modules/gate.routes.js';
 import https from 'https';
 import selfsigned from 'selfsigned';
 import fs from 'fs';
@@ -72,6 +74,8 @@ app.use('/api/telemetry', telemetryRoutes);
 app.use('/api/products', productsRoutes);
 app.use('/api/gamification', gamificationRoutes);
 app.use('/api/replenishment', replenishmentRoutes);
+app.use('/api/monitor', monitorRoutes);
+app.use('/api/gate', gateRoutes);
 
 // Healthcheck
 app.get('/api/health', (_req, res) => {

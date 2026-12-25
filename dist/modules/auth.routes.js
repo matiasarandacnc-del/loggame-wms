@@ -231,7 +231,7 @@ router.post('/users', auth_js_1.authMiddleware, (0, auth_js_1.requireRole)(['CEN
         res.status(400).json({ error: 'Todos los campos obligatorios (nombre, usuario, clave, rol) son requeridos.' });
         return;
     }
-    const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'CENTRAL'];
+    const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'GUARD', 'MONITOR', 'CENTRAL'];
     if (!allowedRoles.includes(role)) {
         res.status(400).json({ error: `Rol no válido. Permitidos: ${allowedRoles.join(', ')}` });
         return;
@@ -334,7 +334,7 @@ router.patch('/users/:id', auth_js_1.authMiddleware, (0, auth_js_1.requireRole)(
             updates.push(`email = $${params.length}`);
         }
         if (role) {
-            const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'CENTRAL'];
+            const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'GUARD', 'MONITOR', 'CENTRAL'];
             if (!allowedRoles.includes(role)) {
                 res.status(400).json({ error: `Rol no válido. Permitidos: ${allowedRoles.join(', ')}` });
                 return;

@@ -221,6 +221,21 @@ async function initDatabase() {
     ALTER TABLE work_orders ADD COLUMN IF NOT EXISTS supplier_id UUID REFERENCES suppliers(id) ON DELETE SET NULL;
     ALTER TABLE work_orders ADD COLUMN IF NOT EXISTS appointment_id UUID REFERENCES delivery_appointments(id) ON DELETE SET NULL;
 
+    -- Extensiones para Portería (Guardia), Fila de Camioneros y Llamado a Puerta
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS driver_phone VARCHAR(50);
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS driver_dni VARCHAR(50);
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS remito_number VARCHAR(100);
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS pallets_count INT DEFAULT 0;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS docs_verified BOOLEAN DEFAULT false;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS arrived_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS called_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS called_dock VARCHAR(50);
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS unloading_started_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS unloading_completed_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS checked_in_by_user_id UUID REFERENCES users(id);
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS driver_ack_at TIMESTAMP WITH TIME ZONE;
+    ALTER TABLE delivery_appointments ADD COLUMN IF NOT EXISTS supplier_name_manual VARCHAR(150);
+
     ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS portal_user VARCHAR(100);
     ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS portal_password_hash VARCHAR(255);
 
@@ -458,7 +473,9 @@ async function seedInitialData() {
         { username: 'lider1', name: 'Romina (Líder Inventario)', role: 'INVENTORY_LEAD', email: 'romina.lider1@logistica.com', allowedTx: ['LS02N', 'LS24', 'LS26', 'MIGO', 'MMBE', 'MB51'] },
         { username: 'lider2', name: 'Gastón (Auditor Inventario 2)', role: 'INVENTORY_LEAD', email: 'gaston.lider2@logistica.com', allowedTx: ['LS02N', 'LS24', 'LS26', 'MIGO', 'MMBE', 'MB51'] },
         { username: 'recep1', name: 'Lucas (Control de Ingreso)', role: 'RECEIVING', email: 'lucas.recepcion@logistica.com', allowedTx: ['MIGO', 'LS24', 'LT01'] },
-        { username: 'recep2', name: 'Pedro (Recepción 2)', role: 'RECEIVING', email: 'pedro.recep2@logistica.com', allowedTx: ['MIGO', 'LS24', 'LT01'] }
+        { username: 'recep2', name: 'Pedro (Recepción 2)', role: 'RECEIVING', email: 'pedro.recep2@logistica.com', allowedTx: ['MIGO', 'LS24', 'LT01'] },
+        { username: 'guardia1', name: 'Sergio (Guardia Portería)', role: 'GUARD', email: 'guardia.porteria@logistica.com', allowedTx: [] },
+        { username: 'monitor', name: 'Monitor de Planta (TV / Líderes)', role: 'MONITOR', email: 'monitor.planta@logistica.com', allowedTx: [] }
     ];
     for (const u of tenantUsers) {
         const checkUser = await exports.db.query('SELECT id, allowed_transactions FROM users WHERE tenant_id = $1 AND username = $2', [demoTenantId, u.username]);

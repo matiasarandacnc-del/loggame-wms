@@ -276,7 +276,7 @@ router.post('/users', authMiddleware, requireRole(['CENTRAL', 'SUPERADMIN']), as
     return;
   }
 
-  const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'CENTRAL'];
+  const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'GUARD', 'MONITOR', 'CENTRAL'];
   if (!allowedRoles.includes(role)) {
     res.status(400).json({ error: `Rol no válido. Permitidos: ${allowedRoles.join(', ')}` });
     return;
@@ -400,7 +400,7 @@ router.patch('/users/:id', authMiddleware, requireRole(['CENTRAL', 'SUPERADMIN',
     }
 
     if (role) {
-      const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'CENTRAL'];
+      const allowedRoles = ['PICKER', 'FORKLIFT', 'CHECKER', 'INVENTORY_LEAD', 'RECEIVING', 'GUARD', 'MONITOR', 'CENTRAL'];
       if (!allowedRoles.includes(role)) {
         res.status(400).json({ error: `Rol no válido. Permitidos: ${allowedRoles.join(', ')}` });
         return;
