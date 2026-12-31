@@ -17,10 +17,17 @@ const DATABASE_URL = process.env.DATABASE_URL;
 let pgliteInstance = null;
 let pgPoolInstance = null;
 if (DATABASE_URL) {
-    console.log('🔌 Conectando a PostgreSQL mediante DATABASE_URL...');
+    const needsSsl = process.env.DATABASE_SSL === 'true' ||
+        DATABASE_URL.includes('sslmode=require') ||
+        DATABASE_URL.includes('neon.tech') ||
+        DATABASE_URL.includes('supabase');
+    console.log(`🔌 Conectando a PostgreSQL mediante DATABASE_URL (SSL: ${needsSsl ? 'ON' : 'OFF'})...`);
     pgPoolInstance = new Pool({
         connectionString: DATABASE_URL,
-        ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined
+        ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+        connectionTimeoutMillis: 15000,
+        idleTimeoutMillis: 30000,
+        max: 10
     });
 }
 else {

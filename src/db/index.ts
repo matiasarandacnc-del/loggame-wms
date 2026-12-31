@@ -18,10 +18,19 @@ let pgliteInstance: PGlite | null = null;
 let pgPoolInstance: pg.Pool | null = null;
 
 if (DATABASE_URL) {
-  console.log('🔌 Conectando a PostgreSQL mediante DATABASE_URL...');
+  const needsSsl =
+    process.env.DATABASE_SSL === 'true' ||
+    DATABASE_URL.includes('sslmode=require') ||
+    DATABASE_URL.includes('neon.tech') ||
+    DATABASE_URL.includes('supabase');
+
+  console.log(`🔌 Conectando a PostgreSQL mediante DATABASE_URL (SSL: ${needsSsl ? 'ON' : 'OFF'})...`);
   pgPoolInstance = new Pool({
     connectionString: DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined
+    ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 30000,
+    max: 10
   });
 } else {
   // Asegurar directorio de datos para PGlite
